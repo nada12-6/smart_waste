@@ -4,7 +4,7 @@ from time import perf_counter
 
 import numpy as np
 
-EPS = 1e-8
+EPS = 1e-6
 
 
 def _fusionner(clients, d, q, capacites):
@@ -79,6 +79,10 @@ def _reparer(clients, q, capacites, budget):
 
 
 def clarke_wright(instance, *, budget_reparation=50000):
+    if budget_reparation < 1:
+     raise ValueError(
+        "Le budget de réparation doit être positif."
+    )
     """Une liste par camion dans l'ordre du CSV, depot 0 implicite, clients 1..n."""
     debut = perf_counter()
     q = np.r_[0., np.asarray(instance["quantite_reelle"], dtype=float)]
@@ -121,3 +125,7 @@ def clarke_wright(instance, *, budget_reparation=50000):
     return dict(method="Clarke-Wright", routes=routes, charges=charges,
                 distance=distance, vehicles_used=sum(bool(t) for t in routes),
                 reparation=reparation, execution_time=perf_counter() - debut)
+    if not np.isfinite(distance):
+     raise RuntimeError(
+        "Distance totale invalide."
+    )

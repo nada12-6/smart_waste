@@ -1,4 +1,5 @@
 import math
+from time import perf_counter
 
 EPS = 0.000001
 
@@ -257,4 +258,54 @@ def recherche_tabou(distances, demandes, capacites, solution_depart=None,
         else:
             sans_amelioration = sans_amelioration + 1
 
+    if not solution_valide(
+    distances,
+    demandes,
+    capacites,
+    meilleure
+ ):
+     raise RuntimeError(
+        "La solution finale de Tabou est invalide."
+    )
+
+    dist_meilleure = distance_totale(
+    distances,
+    meilleure
+ )
+
     return meilleure, dist_meilleure
+
+
+
+def resoudre_tabou(instance, solution_depart=None):
+
+    debut = perf_counter()
+
+    if solution_depart is None:
+        from algorithmes.clarke_wright import clarke_wright
+
+        solution_depart = clarke_wright(instance)["routes"]
+
+    routes, distance = recherche_tabou(
+        distances=instance["distances"],
+        demandes=instance["demandes"],
+        capacites=instance["capacites"],
+        solution_depart=solution_depart
+    )
+
+    charges = [
+        charge_tournee(instance["demandes"], t)
+        for t in routes
+    ]
+
+    return {
+        "method": "Tabou",
+        "routes": routes,
+        "charges": charges,
+        "distance": distance,
+        "vehicles_used": sum(bool(t) for t in routes),
+        "execution_time": perf_counter() - debut,
+        "valid": True,
+        "optimal": None,
+        "status": "Feasible"
+    }

@@ -11,7 +11,7 @@ def exemple(q, caps):
 
 class TestCW(unittest.TestCase):
     def test_instance_projet(self):
-        instance = preparer_instance()
+        instance = preparer_instance(seuil=70)
         s = clarke_wright(instance)
         q = instance["quantite_reelle"]
         d = instance["distances"]
@@ -57,3 +57,40 @@ class TestCW(unittest.TestCase):
         s = clarke_wright(exemple([70, 80, 90], [240]))
         self.assertEqual(s["charges"], [240])
         self.assertEqual(s["distance"], 6)
+
+    def test_correspondance_identifiants(self):
+
+     instance = preparer_instance(seuil=70)
+
+     assert len(instance["ids_poubelles"]) == (
+        len(instance["quantite_reelle"]) + 1
+     )
+
+     for i in range(1, len(instance["ids_poubelles"])):
+        assert instance["ids_poubelles"][i] == (
+            instance["poubelles"].iloc[i - 1]["id"]
+        )
+
+    def test_integration_tabou(self):
+
+        from algorithmes.tabou import recherche_tabou
+
+        instance = preparer_instance(seuil=70)
+
+        cw = clarke_wright(instance)
+
+        routes, distance = recherche_tabou(
+            instance["distances"],
+            instance["demandes"],
+            instance["capacites"],
+            solution_depart=cw["routes"],
+            nb_iterations=50
+        )
+
+        assert distance <= cw["distance"] + 1e-6
+
+        assert sorted(
+         sum(routes, [])
+          ) == list(
+         range(1, len(instance["quantite_reelle"]) + 1)
+            )
