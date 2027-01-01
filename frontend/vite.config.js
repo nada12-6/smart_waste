@@ -1,0 +1,7 @@
+import tailwind from "@tailwindcss/vite";
+export default {
+  plugins: [tailwind()],
+  base: "./",
+  build: { assetsInlineLimit: 10000000 },
+  server: { proxy: { "/api": "http://127.0.0.1:8000" } },
+};

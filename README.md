@@ -3,6 +3,8 @@
 
 ### Optimisation des tournées de collecte des déchets urbains
 
+Pour lancer l'interface web et comparer Clarke-Wright et Tabou, suis le [guide de démarrage](WEB.md). Le [guide d'intégration des algorithmes](INTEGRATION_ALGORITHMES.md) détaille l'ajout de la RVV, de Branch and Bound et de la PLNE.
+
 ## 1. Présentation du projet
 
 **SMART WASTE** est un projet d'optimisation combinatoire visant à optimiser les tournées de collecte des déchets urbains dans la ville de Marrakech.
@@ -65,12 +67,11 @@ Ces méthodes visent à déterminer une solution optimale ou à fournir une preu
 - **Python 3** : langage principal de développement.
 - **Pandas** : manipulation et préparation des données.
 - **NumPy** : calculs numériques et matrices de distances.
-- **Pytest** : tests et validation des solutions.
-- **PuLP / CBC** : modélisation et résolution exacte du problème.
-- **Flask** : développement de l'API web.
-- **HTML / CSS / JavaScript** : interface utilisateur.
+- **unittest et Node.js** : tests Python et tests du frontend.
+- **FastAPI** : génération des scénarios et calcul des tournées.
+- **React / TypeScript / Vite** : interface utilisateur.
 - **Leaflet / OpenStreetMap** : visualisation cartographique des tournées.
-- **SQLite** : stockage des données.
+- **Stockage local du navigateur** : historique des scénarios enregistrés.
 
 ## 6. Données et simulation
 
@@ -101,6 +102,8 @@ Ces vérifications permettent de détecter certaines instances impossibles avant
 
 ## 8. Exécution du projet
 
+Les commandes ci-dessous concernent le programme Python en ligne de commande. Pour l'interface web, consulte le [guide de démarrage](WEB.md).
+
 ### Installation des dépendances
 
 ```bash
@@ -110,7 +113,8 @@ pip install pandas numpy
 Pour les tests :
 
 ```bash
-pip install pytest
+python -m pip install -r api/requirements.txt
+python -B -m unittest discover -s tests
 ```
 
 ### Lancement

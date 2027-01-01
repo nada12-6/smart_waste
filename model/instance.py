@@ -8,7 +8,11 @@ def preparer_instance():
     df_poubelles= pd.read_csv("data/poubelles.csv")
     df_camions=pd.read_csv("data/camions.csv")
 
-   #gerer les erreurs
+    return depuis_tables(df_poubelles, df_camions)
+
+
+def depuis_tables(df_poubelles, df_camions, depot=DEPOT):
+    df_poubelles = df_poubelles.copy()
     colonnes_poubelles= {
     "id","x","y","contenance","remplissage","quantite","selection"
     }
@@ -31,7 +35,7 @@ def preparer_instance():
     camions = df_camions.copy()
 
     # 6. Construire les coordonnées
-    coordonnees = [(DEPOT[0], DEPOT[1])]
+    coordonnees = [tuple(depot)]
 
     for _, p in poubelles.iterrows():
         coordonnees.append((p["x"], p["y"]))
@@ -53,7 +57,7 @@ def preparer_instance():
         "quantite_reelle": poubelles["quantite"].to_numpy(),
         "capacites": camions["capacite"].to_numpy(),
         "distances": distances,
-        "depot": DEPOT
+        "depot": depot
     }
 
     return instance
