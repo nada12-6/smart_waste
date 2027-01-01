@@ -1,0 +1,666 @@
+@import "tailwindcss";
+@font-face {
+  font-family: Inter;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+}
+:root {
+  font:
+    14px Inter,
+    Arial,
+    sans-serif;
+  color: #172820;
+  --g: #08663f;
+  --line: #dce4df;
+}
+button,
+select,
+input[type="range"] {
+  cursor: pointer;
+}
+button,
+header,
+nav,
+h2,
+.row,
+.step,
+.unit,
+.city,
+strong,
+.fleet,
+.stats,
+.stats > div,
+.player,
+.entry {
+  display: flex;
+  align-items: center;
+}
+button {
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+}
+button:hover {
+  filter: brightness(0.94);
+  color: var(--g);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+svg:not(.leaflet-zoom-animated) {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+header {
+  height: 68px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 28px;
+  gap: 6vw;
+}
+strong {
+  font-size: 24px;
+  letter-spacing: -1.1px;
+  gap: 10px;
+  color: #07492d;
+}
+strong svg {
+  width: 36px;
+  height: 36px;
+  color: #099152;
+}
+nav {
+  gap: 32px;
+  height: 100%;
+}
+nav button {
+  height: 100%;
+  color: #68776f;
+  position: relative;
+}
+nav .active {
+  color: var(--g);
+}
+.active:after {
+  position: absolute;
+  content: "";
+  height: 3px;
+  background: var(--g);
+  inset: auto 0 0;
+  border-radius: 3px;
+}
+.city {
+  margin-left: auto;
+  gap: 7px;
+  font-weight: 600;
+}
+.city b {
+  border-radius: 50%;
+  background: #0b5239;
+  color: white;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 18px;
+}
+main {
+  display: flex;
+  height: calc(100dvh - 68px);
+}
+aside {
+  width: clamp(306px, 24vw, 368px);
+  background: white;
+  overflow: auto;
+  padding: 24px;
+  scrollbar-width: thin;
+}
+h2 {
+  font-size: 19px;
+  font-weight: 710;
+  letter-spacing: -0.6px;
+  gap: 10px;
+}
+h2 svg {
+  color: var(--g);
+  width: 21px;
+  height: 21px;
+}
+h2 button,
+h2 small,
+.link span {
+  margin-left: auto;
+}
+small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #66776d;
+  letter-spacing: 0;
+}
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 610;
+  margin: 20px 0 8px;
+}
+label b {
+  float: right;
+  color: var(--g);
+  background: #e6f5eb;
+  padding: 3px 8px;
+  border-radius: 6px;
+  margin-top: -3px;
+}
+.step,
+.unit,
+select,
+.secondary {
+  border: 1px solid #d4ded8;
+  height: 41px;
+  border-radius: 9px;
+  background: white;
+  padding: 0 12px;
+  width: 100%;
+  box-shadow: 0 1px 2px #001a1010;
+}
+.step {
+  justify-content: space-between;
+  padding: 0;
+}
+.step input {
+  text-align: center;
+  width: 45%;
+  font-weight: 590;
+}
+.step button {
+  height: 100%;
+  width: 32%;
+}
+.step button:hover,
+.secondary:hover {
+  background: #eff8f3;
+}
+input[type="number"] {
+  appearance: textfield;
+  min-width: 0;
+}
+input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.unit input {
+  flex: 1;
+}
+.unit {
+  color: #64746c;
+}
+.unit input {
+  color: #172820;
+}
+input[type="range"] {
+  accent-color: var(--g);
+  width: 100%;
+  height: 6px;
+}
+.link {
+  margin: 17px 0;
+  width: 100%;
+  justify-content: start;
+  color: var(--g);
+  font-size: 13px;
+}
+.primary,
+.secondary {
+  border-radius: 9px;
+  height: 44px;
+  width: 100%;
+  font-weight: 630;
+}
+.primary,
+.primary:hover,
+.play,
+.play:hover,
+.config {
+  background: var(--g);
+  color: white;
+}
+.secondary {
+  font-size: 12px;
+  height: 36px;
+  padding: 0 7px;
+  gap: 6px;
+}
+.secondary svg {
+  width: 15px;
+}
+hr {
+  border-color: var(--line);
+  margin: 21px 0 17px;
+}
+.fleet {
+  width: 100%;
+  margin: 15px 0;
+  gap: 10px;
+}
+.fleet > div {
+  flex: 1;
+}
+.fleet span svg {
+  width: 44px;
+  height: 32px;
+}
+.fleet > svg {
+  width: 14px;
+  color: #738577;
+}
+.row {
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 490;
+}
+.row b {
+  font-weight: 650;
+}
+.track {
+  background: #e8eeeb;
+  height: 6px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 7px;
+}
+.track div {
+  height: 100%;
+  border-radius: 8px;
+}
+section .step {
+  width: 48%;
+  margin: 6px 0;
+}
+p {
+  font-size: 13px;
+  margin: 18px 0;
+  color: #52655b;
+  line-height: 1.55;
+}
+p[role="alert"] {
+  color: #963620;
+}
+article {
+  flex: 1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.leaflet-container {
+  z-index: 0;
+  background: #efe8d9;
+  font-family: Inter;
+}
+.leaflet-image-layer {
+  filter: saturate(0.77);
+  background: #eee;
+}
+.adding {
+  cursor: crosshair;
+}
+.area {
+  text-align: center;
+  font-weight: 680;
+  font-size: 17px;
+  color: #574f46;
+  text-shadow:
+    0 0 4px white,
+    1px 1px 1px white,
+    -1px -1px white;
+}
+.pin,
+.depot {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #17201350;
+}
+.pin svg {
+  width: 72%;
+  height: 72%;
+}
+.done .pin:after {
+  position: absolute;
+  content: "✓";
+  background: #0a7341;
+  color: white;
+  border-radius: 50%;
+  font-weight: 800;
+  inset: 2px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+.depot {
+  background: #074829;
+  border-radius: 14px;
+}
+.depot svg {
+  width: 26px;
+  height: 26px;
+}
+.tag {
+  background: white;
+  border-radius: 6px;
+  padding: 3px 6px;
+  position: absolute;
+  top: 46px;
+  left: -3px;
+  box-shadow: 0 2px 8px #0002;
+}
+.van svg {
+  width: 54px;
+  height: 38px;
+  filter: drop-shadow(0 1px 1px white) drop-shadow(1px 3px 2px #0006);
+}
+.flip {
+  transform: scaleX(-1);
+}
+.stats,
+.tools button,
+.player,
+.add,
+.config,
+.recalc {
+  position: absolute;
+  background: white;
+  box-shadow:
+    0 3px 14px #24322521,
+    0 1px 3px #24322514;
+  border-radius: 13px;
+}
+.stats {
+  left: 22px;
+  top: 22px;
+  padding: 15px 0;
+}
+.stats > div {
+  gap: 11px;
+  padding: 0 21px;
+  border-right: 1px solid var(--line);
+  color: #637268;
+  font-weight: 560;
+  font-size: 12px;
+}
+.stats > div:last-child {
+  border: 0;
+}
+.stats svg {
+  color: var(--g);
+  height: 21px;
+  width: 21px;
+}
+.stats b {
+  display: block;
+  font-size: 21px;
+  color: #192d22;
+  letter-spacing: -0.65px;
+  margin-top: 3px;
+}
+.tools {
+  position: absolute;
+  top: 22px;
+  right: 20px;
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+}
+.tools button,
+.add,
+.config {
+  position: static;
+  min-width: 40px;
+  height: 40px;
+  font-size: 12px;
+  padding: 0 11px;
+  border-radius: 9px;
+}
+.tools div button:first-child {
+  border-radius: 9px 9px 0 0;
+  border-bottom: 1px solid var(--line);
+}
+.tools div button:last-child {
+  border-radius: 0 0 9px 9px;
+}
+.add,
+.config {
+  position: absolute;
+  left: 22px;
+  top: 116px;
+}
+.player,
+.recalc {
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  width: min(580px, 92%);
+  font-weight: 590;
+  gap: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.player select {
+  width: 68px;
+  flex-shrink: 0;
+  height: 35px;
+  padding: 0 6px;
+}
+.play {
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.player input {
+  min-width: 42px;
+}
+.recalc {
+  background: var(--g);
+  height: auto;
+}
+.attribution {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: #fffd;
+  font-size: 10px;
+  padding: 3px 6px;
+}
+.shade {
+  position: fixed;
+  inset: 0;
+  background: #0e211d55;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+}
+.dialog {
+  width: min(450px, 94vw);
+  background: white;
+  padding: 26px;
+  border-radius: 18px;
+  max-height: 85vh;
+  overflow: auto;
+}
+.entry {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  padding-top: 15px;
+}
+.entry button {
+  text-align: left;
+  font-size: 13px;
+}
+.compare {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin: 24px 0;
+  font-size: 13px;
+}
+.compare span {
+  float: right;
+}
+.compare div {
+  margin-top: 8px;
+  height: 10px;
+  border-radius: 6px;
+}
+.mobile {
+  display: none;
+}
+@media (max-height: 800px) {
+  aside {
+    padding: 16px 21px;
+  }
+  label {
+    margin-top: 12px;
+  }
+  .fleet {
+    margin: 10px 0;
+  }
+  .link {
+    margin: 12px 0;
+  }
+  hr {
+    margin: 13px 0;
+  }
+}
+@media (max-width: 1150px) {
+  .stats > div {
+    padding: 0 12px;
+  }
+  .stats svg {
+    display: none;
+  }
+  header {
+    gap: 4vw;
+  }
+  nav {
+    gap: 18px;
+  }
+}
+@media (max-width: 900px) {
+  aside {
+    display: none;
+  }
+  .visible {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    height: 100%;
+    width: min(350px, 100%);
+    box-shadow: 0 0 0 100vw #0003;
+  }
+  main {
+    position: relative;
+  }
+  .mobile {
+    display: flex;
+  }
+  .config {
+    top: 112px;
+    color: #16412b;
+  }
+  .add {
+    left: 143px;
+    top: 112px;
+  }
+  .city {
+    display: none;
+  }
+  header {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 640px) {
+  header {
+    padding: 0 12px;
+    height: 57px;
+  }
+  main {
+    height: calc(100dvh - 57px);
+  }
+  strong {
+    font-size: 18px;
+    gap: 4px;
+  }
+  strong svg {
+    width: 26px;
+  }
+  nav {
+    gap: 10px;
+  }
+  nav button {
+    font-size: 0;
+    gap: 0;
+    width: 32px;
+  }
+  .stats {
+    top: 10px;
+    left: 3%;
+    width: 94%;
+    justify-content: space-around;
+    padding: 11px 0;
+  }
+  .stats > div {
+    font-size: 10px;
+    padding: 0 7px;
+  }
+  .stats b {
+    font-size: 16px;
+  }
+  .tools {
+    top: 84px;
+    right: 3%;
+  }
+  .tools button,
+  .add,
+  .config {
+    font-size: 10px;
+    padding: 0 7px;
+    gap: 4px;
+    min-width: 30px;
+    height: 34px;
+  }
+  .config {
+    top: 84px;
+    left: 3%;
+  }
+  .add {
+    top: 84px;
+    left: 28%;
+  }
+  .player {
+    font-size: 11px;
+    padding: 9px;
+    gap: 8px;
+  }
+  .player select {
+    width: 48px;
+  }
+  .play {
+    width: 36px;
+    height: 36px;
+  }
+  .area {
+    font-size: 12px;
+  }
+  .van svg {
+    width: 39px;
+  }
+  .compare span {
+    float: none;
+    display: block;
+  }
+}
