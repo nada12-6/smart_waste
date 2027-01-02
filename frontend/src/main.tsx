@@ -2,6 +2,8 @@ import React, { useState, useRef, useMemo, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Recycle,
+  PackageOpen,
+  Truck,
   MapPin,
   Map as MapIcon,
   ChartColumn,
@@ -33,16 +35,17 @@ import {
   demand,
   Point,
   Scenario,
-  Result,
+  Outcome, Algorithm, methodId,
 } from "./solver";
 import "./style.css";
+import Comparison from "./Comparison";
 
 const fmt = (x: number) =>
   x.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 function clock(t: number) {
   return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 }
-const methods = ["Clarke-Wright", "Clarke-Wright + Tabou"];
+const defaultComparison = "tabou";
 function Step({
   v,
   set,
@@ -88,11 +91,14 @@ function Step({
     </div>
   );
 }
-type SaveItem = { date: string; s: Scenario; method: number };
+type SaveItem = { date: string; s: Scenario; method: number | string };
 function App() {
   const [s, scenario] = useState(initial),
-    [method, choose] = useState(0),
-    [options, result] = useState<Result[]>([]);
+    [method, choose] = useState("cw"),
+    [options, result] = useState<Outcome[]>([]),
+    [methods, setMethods] = useState<Algorithm[]>([]);
+  const label = (id: string) => methods.find(m => m.id === id)?.name ?? (id === "cw" ? "Clarke-Wright" : id);
+  const algorithm = methods.find(m => m.id === method);
   const [running, run] = useState(false),
     [speed, rate] = useState(1),
     [progress, seek] = useState(0.31);
@@ -104,6 +110,7 @@ function App() {
     [id, select] = useState(0),
     [more, expand] = useState(false),
     [mobile, drawer] = useState(false);
+  const [fleetTab, setFleetTab] = useState(false);
   const [history, save] = useState<SaveItem[]>(() => {
     try {
       return JSON.parse(localStorage.getItem("sw.python") || "[]");
@@ -112,12 +119,20 @@ function App() {
     }
   });
   const revision = useRef(0);
-  const res = options[method];
+  const outcome = options.find((r) => r.method === method);
+  const res = outcome && "routes" in outcome ? outcome : undefined;
+  const message = outcome && "message" in outcome ? outcome.message : error;
+  const [comparison, setComparison] = useState<Record<string, Outcome>>({});
+  const batch = useRef(0);
+  const [started, startComparison] = useState(false);
+  const rows = methods.map(m => comparison[m.id]).filter(Boolean);
   const legs = useMemo(() => (res ? timeline(s, res) : []), [s, res]);
   const duration = Math.max(0, ...legs.map((r) => r.at(-1)!.end));
   const time = progress * duration;
   const bins = selected(s),
     bin = s.bins.find((b) => b.id === id);
+  const volume = bins.reduce((sum, b) => sum + demand(s, b), 0);
+  const capacity = s.caps.reduce((sum, c) => sum + c, 0);
   const loads = legs.map((r) =>
     r.reduce(
       (v, l) =>
@@ -147,6 +162,9 @@ function App() {
   }, [running, speed, duration]);
   function edit(p: Partial<Scenario>) {
     revision.current++;
+    batch.current++;
+    startComparison(false);
+    setComparison({});
     scenario({ ...s, ...p });
     result([]);
     run(false);
@@ -188,22 +206,23 @@ function App() {
       );
     return json;
   }
-  async function solve(auto = true, input = s, both = method === 1) {
+  async function solve(auto = true, input = s, selectedMethod = method) {
     const token = ++revision.current;
     wait(true);
     warn("");
     run(false);
     adding(false);
     try {
-      const data = both
-        ? await request("compare", { ...input, method: "tabou" })
+      const data: Outcome[] = selectedMethod !== "cw"
+        ? await request("compare", { ...input, method: selectedMethod })
         : [await request("solve", { ...input, method: "cw" })];
       if (token !== revision.current) return;
       result(data);
       hide([]);
       seek(auto ? 0 : 0.31);
-      run(auto && selected(input).length > 0);
-      if (auto) drawer(false);
+      const solved = data.some(r => r.method === selectedMethod && "routes" in r);
+      run(auto && solved && selected(input).length > 0);
+      if (auto && solved) drawer(false);
       if (!selected(input).length) warn("Aucun bac au niveau du seuil.");
     } catch (e) {
       if (token === revision.current) {
@@ -231,8 +250,8 @@ function App() {
       const next = { ...current, bins: data.bins, seed };
       edit(next);
       if (reset) {
-        choose(0);
-        await solve(false, next, true);
+        choose("cw");
+        await solve(false, next, defaultComparison);
       }
     } catch (e) {
       if (token === revision.current) warn((e as Error).message);
@@ -241,6 +260,13 @@ function App() {
     }
   }
   useEffect(() => {
+    fetch("/api/algorithms")
+      .then(r => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then(setMethods)
+      .catch(() => warn("Impossible de charger les méthodes. Vérifiez le serveur Python."));
     regenerate(55, 42, true);
   }, []);
   function remember(items: SaveItem[]) {
@@ -258,9 +284,9 @@ function App() {
           JSON.stringify(
             {
               scenario: s,
-              method: methods[method],
+              method: label(method),
               result: res,
-              comparison: options,
+              comparison: started && rows.length === methods.length ? rows : options,
             },
             null,
             2,
@@ -275,30 +301,44 @@ function App() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function compareAll() {
+    const current = ++batch.current;
+    setComparison({});
+    startComparison(true);
+    // Chaque requête utilise le même instantané. Un échec reste propre au solveur.
+    for (const { id } of methods) {
+      request("solve", { ...s, method: id })
+        .catch((err: Error) => ({ method: id, status: "error", message: err.message }))
+        .then((value: Outcome) => {
+          if (batch.current === current) {
+            setComparison(previous => ({ ...previous, [id]: value }));
+          }
+        });
+    }
+  }
   const action = (name: string) => {
+    drawer(false);
     run(false);
     open(name);
-    if (
-      name === "Comparaison" &&
-      options.length < 2 &&
-      !busy &&
-      s.bins.length &&
-      s.capacity
-    )
-      solve(false, s, true);
+    if (name === "Comparaison" && !started && methods.length && s.capacity && s.bins.length)
+      compareAll();
   };
   return (
-    <div className="shell">
+    <div className="shell" onKeyDown={(e) => {
+      if (e.key === "Escape") { open(""); drawer(false); adding(false); }
+    }}>
       <header>
         <strong>
           <Recycle size={35} strokeWidth={2.7} />
-          Smart Waste
+          <span>Smart<span className="brand-accent">Waste</span></span>
         </strong>
-        <nav>
+        <nav aria-label="Navigation principale">
           {["Simulation", "Comparaison", "Historique"].map((n, i) => (
             <button
               key={n}
               aria-label={n}
+              disabled={n === "Comparaison" && (busy || !methods.length)}
+              title={n}
               className={(panel || "Simulation") === n ? "active" : ""}
               onClick={() => action(i ? n : "")}
             >
@@ -309,207 +349,272 @@ function App() {
         </nav>
         <span className="city">
           <MapPin />
-          Marrakech <b>AI</b>
+          Marrakech
         </span>
       </header>
       <main>
-        <aside className={mobile ? "visible" : ""}>
-          <h2>
-            <SlidersHorizontal />
-            Scénario de collecte
-            <button className="mobile" onClick={() => drawer(false)}>
-              <X />
-            </button>
-          </h2>
-          <label>
-            Méthode <b>Python</b>
-          </label>
-          <select
-            disabled={busy}
-            value={method}
-            onChange={(e) => {
-              choose(+e.target.value);
+        <div className="stats" aria-label="Indicateurs de collecte">
+          <div><Trash2 /><span>Bacs à collecter<b>{bins.length} / {s.bins.length}</b></span></div>
+          <div title={fmt(capacity) + " L disponibles dans la flotte"}>
+            <PackageOpen /><span>Volume à collecter<b className={volume > capacity ? "over" : ""}>{fmt(volume)} L</b></span>
+          </div>
+          <div><Route /><span>Distance totale<b>{res ? fmt(res.distance) + " km" : "—"}</b></span></div>
+          <div title="Simulation à 20 km/h et 30 secondes par collecte">
+            <Clock3 /><span>Durée estimée<b>{res ? Math.ceil(duration / 60) + " min" : "—"}</b></span>
+          </div>
+        </div>
+        <div className="map-head">
+          <div className="map-title"><h1>Tournées de collecte</h1><span>{label(method)}</span></div>
+          <button
+            className="add"
+            aria-pressed={add}
+            disabled={busy || s.bins.length >= 300}
+            onClick={() => {
+              adding(!add);
               run(false);
-              seek(0);
             }}
           >
-            {methods.map((m, i) => (
-              <option key={m} value={i}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label>Poubelles</label>
-              <Step
-                v={s.bins.length}
-                min={1}
-                max={300}
-                set={(n) => regenerate(n, s.seed)}
-              />
+            {add ? <X /> : <Plus />}
+            {add ? "Cliquez sur la carte" : "Ajouter un bac"}
+          </button>
+          <button className="mobile config" onClick={() => { setFleetTab(false); drawer(true); }}>
+            <SlidersHorizontal />
+            Scénario
+          </button>
+        </div>
+        {mobile && <button className="mobile backdrop" aria-label="Fermer le panneau" onClick={() => drawer(false)} />}
+        <aside className={mobile ? "visible" : ""}>
+          <div className="settings-tabs">
+            <button aria-pressed={!fleetTab} onClick={() => setFleetTab(false)}><SlidersHorizontal />Scénario</button>
+            <button aria-pressed={fleetTab} onClick={() => setFleetTab(true)}><Truck />Flotte</button>
+            <button className="mobile" aria-label="Fermer" onClick={() => drawer(false)}><X /></button>
+          </div>
+          <div hidden={fleetTab}>
+            <label htmlFor="method">Méthode de calcul</label>
+            <select id="method"
+              disabled={busy}
+              value={method}
+              onChange={(e) => {
+                const next = e.target.value;
+                choose(next);
+                hide([]);
+                if (s.bins.length && s.capacity && !options.some(r => r.method === next && "routes" in r))
+                  solve(false, s, next);
+                run(false);
+                seek(0);
+              }}
+            >
+              {methods.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+            {algorithm?.maxBins && (
+              <p role="status" className="text-sm mt-2">
+                {res?.optimal ? "Optimum prouvé · " : ""}
+                {bins.length} bacs retenus sur {algorithm.maxBins} autorisés · {algorithm.seconds} s max.
+                {bins.length > algorithm.maxBins && " Augmente le seuil ou réduis le nombre de bacs."}
+              </p>
+            )}
+            <label>Taille du scénario</label>
+            <div className="presets">
+              {[15, 30, 55].map(n => (
+                <button key={n} disabled={busy || !s.capacity}
+                  aria-pressed={s.bins.length === n}
+                  onClick={() => { if (s.bins.length !== n) regenerate(n, s.seed); }}>
+                  {n} bacs
+                </button>
+              ))}
             </div>
-            <div>
-              <label>Camions</label>
-              <Step
-                v={s.caps.length}
-                min={1}
-                max={10}
-                set={(n) =>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label>Bacs</label>
+                <Step
+                  v={s.bins.length}
+                  min={1}
+                  max={300}
+                  set={(n) => regenerate(n, s.seed)}
+                />
+              </div>
+              <div>
+                <label>Camions</label>
+                <Step
+                  v={s.caps.length}
+                  min={1}
+                  max={10}
+                  set={(n) =>
+                    edit({
+                      caps: Array.from({ length: n }, (_, i) => s.caps[i] ?? 900),
+                    })
+                  }
+                />
+              </div>
+            </div>
+            <label htmlFor="threshold">
+              Seuil de remplissage <b>{s.threshold} %</b>
+            </label>
+            <input
+              id="threshold"
+              type="range"
+              min="0"
+              max="100"
+              value={s.threshold}
+              onChange={(e) => edit({ threshold: +e.target.value })}
+            />
+            <label htmlFor="capacity">Capacité par bac</label>
+            <div className="unit">
+              <input
+                type="number"
+                id="capacity" value={s.capacity || ""}
+                onChange={(e) =>
                   edit({
-                    caps: Array.from({ length: n }, (_, i) => s.caps[i] ?? 900),
+                    capacity: Math.max(
+                      0,
+                      Math.min(10000, Math.round(+e.target.value)),
+                    ),
                   })
                 }
               />
+              L
             </div>
-          </div>
-          <label>
-            Seuil de remplissage <b>{s.threshold} %</b>
-          </label>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={s.threshold}
-            onChange={(e) => edit({ threshold: +e.target.value })}
-          />
-          <label>Capacité par bac</label>
-          <div className="unit">
-            <input
-              type="number"
-              value={s.capacity || ""}
-              onChange={(e) =>
-                edit({
-                  capacity: Math.max(
-                    0,
-                    Math.min(10000, Math.round(+e.target.value)),
-                  ),
-                })
-              }
-            />
-            L
-          </div>
-          <button className="link" onClick={() => expand(!more)}>
-            <Settings2 />
-            Paramètres avancés<span>{more ? "−" : "+"}</span>
-          </button>
-          {more && (
-            <section>
-              <label>Graine aléatoire</label>
-              <Step
-                v={s.seed}
-                min={0}
-                max={9999999}
-                set={(seed) => regenerate(s.bins.length, seed)}
-              />
-              {s.caps.map((c, k) => (
-                <div className="row" key={k}>
-                  Camion {k + 1} (L)
-                  <Step
-                    min={1}
-                    max={100000}
-                    v={c}
-                    set={(n) =>
-                      edit({ caps: s.caps.map((x, i) => (i === k ? n : x)) })
-                    }
-                  />
-                </div>
-              ))}
+            <div className="capacity-summary">
+              <span>Capacité de la flotte</span><b>{fmt(capacity)} L</b>
+            </div>
+            {volume > capacity && <p role="alert">Il manque {fmt(volume - capacity)} L de capacité. Modifie la flotte ou le seuil.</p>}
+            <button className="link" aria-expanded={more} onClick={() => expand(!more)}>
+              <Settings2 />
+              Paramètres avancés<span>{more ? "−" : "+"}</span>
+            </button>
+            {more && (
+              <section>
+                <label>Graine aléatoire</label>
+                <Step
+                  v={s.seed}
+                  min={0}
+                  max={9999999}
+                  set={(seed) => regenerate(s.bins.length, seed)}
+                />
+                <button
+                  className="link"
+                  onClick={() => {
+                    regenerate(55, 42, true);
+                    choose("cw");
+                    expand(false);
+                  }}
+                >
+                  <RotateCcw />
+                  Rétablir l’exemple
+                </button>
+              </section>
+            )}
+            <button
+              className="primary"
+              onClick={() => solve()}
+              disabled={busy || !s.capacity || !s.bins.length}
+            >
+              <RefreshCw />
+              {busy
+                ? "Calcul…"
+                : res
+                  ? "Relancer la simulation"
+                  : "Calculer les tournées"}
+            </button>
+            <div className="flex gap-2 mt-2">
               <button
-                className="link"
+                className="secondary"
+                onClick={() => regenerate(s.bins.length || 55, s.seed + 1)}
+              >
+                <Shuffle />
+                Générer
+              </button>
+              <button
+                className="secondary"
                 onClick={() => {
-                  regenerate(55, 42, true);
-                  choose(0);
-                  expand(false);
+                  remember(
+                    [
+                      { date: new Date().toLocaleString("fr-FR"), s, method },
+                      ...history,
+                    ].slice(0, 30),
+                  );
+                  action("Historique");
                 }}
               >
-                <RotateCcw />
-                Rétablir l’exemple
+                <Save />
+                Enregistrer
               </button>
-            </section>
-          )}
-          <button
-            className="primary"
-            onClick={() => solve()}
-            disabled={busy || !s.capacity || !s.bins.length}
-          >
-            <RefreshCw />
-            {busy
-              ? "Calcul…"
-              : res
-                ? "Relancer la simulation"
-                : "Calculer les tournées"}
-          </button>
-          <div className="flex gap-2 mt-2">
-            <button
-              className="secondary"
-              onClick={() => regenerate(s.bins.length || 55, s.seed + 1)}
-            >
-              <Shuffle />
-              Générer
-            </button>
-            <button
-              className="secondary"
-              onClick={() => {
-                remember(
-                  [
-                    { date: new Date().toLocaleString("fr-FR"), s, method },
-                    ...history,
-                  ].slice(0, 30),
-                );
-                action("Historique");
-              }}
-            >
-              <Save />
-              Enregistrer
-            </button>
+            </div>
+            {message && <p role="alert">{message}</p>}
           </div>
-          {error && <p role="alert">{error}</p>}
-          <hr />
-          <h2>
-            Flotte{" "}
-            <small>
-              {res
-                ? res.routes.filter((r) => r.length).length +
-                  " / " +
-                  s.caps.length +
-                  " actifs"
-                : "En attente"}
-            </small>
-          </h2>
-          {s.caps.map((c, k) => (
-            <button
-              key={k}
-              className="fleet"
-              style={{ opacity: hidden.includes(k) ? 0.45 : 1 }}
-              onClick={() =>
-                hide(
-                  hidden.includes(k)
-                    ? hidden.filter((i) => i !== k)
-                    : [...hidden, k],
-                )
-              }
-              title="Afficher ou masquer le trajet"
-            >
-              <span dangerouslySetInnerHTML={{ __html: truck(colors[k]) }} />
-              <div>
-                <div className="row">
-                  <b>Camion {k + 1}</b>
-                  {fmt(loads[k] || 0)} / {c} L
+          <div hidden={!fleetTab}>
+            <h2>
+              Camions{" "}
+              <small>
+                {res
+                  ? res.routes.filter((r) => r.length).length +
+                    " / " +
+                    s.caps.length +
+                    " actifs"
+                  : "En attente"}
+              </small>
+            </h2>
+            {s.caps.map((c, k) => (
+              <button
+                key={k}
+                className="fleet"
+                style={{ opacity: hidden.includes(k) ? 0.45 : 1 }}
+                onClick={() =>
+                  hide(
+                    hidden.includes(k)
+                      ? hidden.filter((i) => i !== k)
+                      : [...hidden, k],
+                  )
+                }
+                aria-pressed={!hidden.includes(k)}
+                disabled={!res?.routes[k]?.length}
+                title="Afficher ou masquer le trajet"
+              >
+                <span dangerouslySetInnerHTML={{ __html: truck(colors[k]) }} />
+                <div>
+                  <div className="row">
+                    <b>Camion {k + 1}</b>
+                    {fmt(loads[k] || 0)} / {c} L
+                  </div>
+                  <div className="track">
+                    <div
+                      style={{
+                        width: (100 * (loads[k] || 0)) / c + "%",
+                        background: colors[k],
+                      }}
+                    />
+                  </div>
+                  {res && <span className="stops">{res.routes[k].length
+                    ? "Dépôt → " + res.routes[k].join(" → ") + " → Dépôt"
+                    : "Aucune tournée"}</span>}
                 </div>
-                <div className="track">
-                  <div
-                    style={{
-                      width: (100 * (loads[k] || 0)) / c + "%",
-                      background: colors[k],
-                    }}
-                  />
-                </div>
-              </div>
-              {hidden.includes(k) ? <EyeOff /> : <Eye />}
-            </button>
-          ))}
-          <button className="link" onClick={exportJson}>
+                {hidden.includes(k) ? <EyeOff /> : <Eye />}
+              </button>
+            ))}
+            <hr />
+            <h2>Capacités par camion</h2>
+            <section>
+                {s.caps.map((c, k) => (
+                  <div className="row" key={k}>
+                    Camion {k + 1} (L)
+                    <Step
+                      min={1}
+                      max={100000}
+                      v={c}
+                      set={(n) =>
+                        edit({ caps: s.caps.map((x, i) => (i === k ? n : x)) })
+                      }
+                    />
+                  </div>
+                ))}
+            </section>
+            <button className="secondary" onClick={() => setFleetTab(false)}>Retour au scénario</button>
+          </div>
+          <button className="link export" onClick={exportJson}>
             <Download />
             Exporter en JSON
           </button>
@@ -527,45 +632,6 @@ function App() {
               action("Bac");
             }}
           />
-          <div className="stats">
-            <div>
-              <Route />
-              <span>
-                Distance totale<b>{res ? fmt(res.distance) + " km" : "—"}</b>
-              </span>
-            </div>
-            <div>
-              <Trash2 />
-              <span>
-                Bacs à collecter
-                <b>
-                  {bins.length} / {s.bins.length}
-                </b>
-              </span>
-            </div>
-            <div title="20 km/h et 30 secondes par collecte">
-              <Clock3 />
-              <span>
-                Durée estimée
-                <b>{res ? Math.ceil(duration / 60) + " min" : "—"}</b>
-              </span>
-            </div>
-          </div>
-          <button
-            className="add"
-            disabled={s.bins.length >= 300}
-            onClick={() => {
-              adding(!add);
-              run(false);
-            }}
-          >
-            {add ? <X /> : <Plus />}
-            {add ? "Cliquez sur la carte" : "Ajouter un bac"}
-          </button>
-          <button className="mobile config" onClick={() => drawer(true)}>
-            <SlidersHorizontal />
-            Scénario
-          </button>
           {res && duration > 0 ? (
             <div className="player">
               <button
@@ -618,7 +684,7 @@ function App() {
               disabled={!s.capacity || busy || !s.bins.length}
               onClick={() => solve()}
             >
-              {busy ? "Calcul Python…" : error || "Recalculer les tournées"}
+              {busy ? "Calcul Python…" : message || "Recalculer les tournées"}
             </button>
           )}
         </article>
@@ -626,13 +692,14 @@ function App() {
       {panel && (
         <div className="shade" onClick={() => open("")}>
           <div
-            className="dialog"
+            className={panel === "Comparaison" ? "dialog comparison-dialog" : "dialog"}
+            aria-label={panel}
             role="dialog"
             onClick={(e) => e.stopPropagation()}
           >
             <h2>
               {panel === "Bac" ? "Bac " + id : panel}
-              <button onClick={() => open("")}>
+              <button aria-label="Fermer" onClick={() => open("")}>
                 <X />
               </button>
             </h2>
@@ -686,14 +753,14 @@ function App() {
                     <button
                       onClick={() => {
                         edit(item.s);
-                        choose(item.method);
+                        choose(methodId(item.method));
                         open("");
                         drawer(false);
                       }}
                     >
                       {item.date}
                       <br />
-                      {item.s.bins.length} bacs · {methods[item.method]}
+                      {item.s.bins.length} bacs · {label(methodId(item.method))}
                     </button>
                     <button
                       onClick={() =>
@@ -705,66 +772,23 @@ function App() {
                   </div>
                 ))
               ))}
-            {panel === "Comparaison" &&
-              (busy ? (
-                <p>Calcul Python en cours…</p>
-              ) : options.length === 2 ? (
-                <>
-                  <p>
-                    {bins.length} bacs sélectionnés · Python · Distances à vol
-                    d’oiseau
-                  </p>
-                  {options.map((r, i) => (
-                    <button
-                      key={i}
-                      className="compare"
-                      onClick={() => {
-                        choose(i);
-                        seek(0);
-                        open("");
-                      }}
-                    >
-                      <b>{methods[i]}</b>
-                      <span>
-                        {r.distance.toFixed(4).replace(".", ",")} km ·{" "}
-                        {fmt(r.seconds * 1000)} ms
-                      </span>
-                      <div
-                        style={{
-                          width:
-                            (100 * r.distance) / (options[0].distance || 1) +
-                            "%",
-                          background: colors[i],
-                        }}
-                      />
-                    </button>
-                  ))}
-                  <p>
-                    Temps cumulé, initialisation comprise. Clique sur une
-                    méthode pour afficher sa tournée.
-                  </p>
-                  <p>
-                    Gain de Tabou sur les tournées initiales :{" "}
-                    {options[0].distance
-                      ? Math.max(
-                          0,
-                          100 * (1 - options[1].distance / options[0].distance),
-                        ).toLocaleString("fr-FR", {
-                          maximumFractionDigits: 4,
-                        }) + " %"
-                      : "—"}
-                  </p>
-                  <button className="secondary" onClick={exportJson}>
-                    <Download />
-                    Exporter les résultats
-                  </button>
-                </>
+            {panel === "Comparaison" && (
+              !s.capacity || !s.bins.length ? (
+                <p>Ajoute des bacs et indique une capacité positive pour lancer la comparaison.</p>
               ) : (
-                <p>
-                  {error ||
-                    "Calcule les tournées pour comparer les deux méthodes."}
-                </p>
-              ))}
+                <Comparison methods={methods} results={comparison} scenario={s}
+                  retry={compareAll} download={exportJson}
+                  display={id => {
+                    result(rows);
+                    choose(id);
+                    hide([]);
+                    seek(0);
+                    warn("");
+                    open("");
+                  }}
+                />
+              )
+            )}
           </div>
         </div>
       )}

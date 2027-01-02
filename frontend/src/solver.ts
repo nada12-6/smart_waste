@@ -8,7 +8,16 @@ export type Scenario = {
   capacity: number;
   seed: number;
 };
-export type Result = { routes: number[][]; distance: number; seconds: number };
+export type Result = {
+  method: string; routes: number[][]; distance: number; seconds: number;
+  optimal?: boolean; status?: string;
+};
+export type Outcome = Result | {
+  method: string; status: "limit" | "error"; message: string; seconds?: number;
+};
+export type Algorithm = { id: string; name: string; maxBins?: number; seconds?: number };
+export const methodId = (value: number | string) =>
+  typeof value === "number" ? (["cw", "tabou", "rvv"][value] ?? "cw") : value;
 export const point = (x: number, y: number) => ({
   lat: 31.632 + (50 - y) * 0.00135,
   lng: -8.006 + (x - 50) * 0.00236,

@@ -25,6 +25,17 @@ class TestWeb(unittest.TestCase):
             solve(self.scenario(caps=[10]))
 
 class TestComparaison(unittest.TestCase):
+    def test_comparaison_csv(self):
+        from api.adapters import comparer
+        from model.instance import preparer_instance
+        instance = preparer_instance()
+        for methode in ("rvv", "tabou"):
+            base, resultat = comparer(instance, methode)
+            self.assertEqual(resultat["method"], methode)
+            self.assertLessEqual(resultat["distance"], base["distance"] + 1e-7)
+            self.assertEqual(sorted(sum(resultat["routes"], [])),
+                             sorted(instance["poubelles"]["id"].tolist()))
+
     def test_generateur_historique(self):
         import pandas as pd
         from data.generated_data import generer_poubelles

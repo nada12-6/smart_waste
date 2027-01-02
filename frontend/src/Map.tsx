@@ -61,8 +61,9 @@ export default function MapView({
     const bounds = L.latLngBounds([s.depot, ...s.bins]);
     m.fitBounds(bounds, {
       maxZoom: 14.5,
-      paddingTopLeft: [m.getSize().x < 600 ? 28 : 55, 140],
-      paddingBottomRight: [m.getSize().x < 600 ? 28 : 55, 146],
+      // Les indicateurs sont désormais au-dessus de la carte.
+      paddingTopLeft: [m.getSize().x < 600 ? 25 : 55, 44],
+      paddingBottomRight: [m.getSize().x < 600 ? 54 : 78, 108],
       animate: false,
     });
   }
@@ -235,7 +236,8 @@ export default function MapView({
   }, [time, legs, hidden]);
   return (
     <>
-      <div ref={ref} className={"absolute inset-0 " + (add ? "adding" : "")} />
+      {/* Leaflet ajoute ses propres classes au montage. Garder className stable. */}
+      <div ref={ref} className="absolute inset-0" data-adding={add} />
       <div className="tools">
         <button
           title="Changer de fond de carte"

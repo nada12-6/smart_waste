@@ -79,11 +79,9 @@ def _reparer(clients, q, capacites, budget):
 
 
 def clarke_wright(instance, *, budget_reparation=50000):
-    if budget_reparation < 1:
-     raise ValueError(
-        "Le budget de réparation doit être positif."
-    )
     """Une liste par camion dans l'ordre du CSV, depot 0 implicite, clients 1..n."""
+    if budget_reparation < 1:
+        raise ValueError("Le budget de réparation doit être positif.")
     debut = perf_counter()
     q = np.r_[0., np.asarray(instance["quantite_reelle"], dtype=float)]
     caps = np.asarray(instance["capacites"], dtype=float)
@@ -122,10 +120,8 @@ def clarke_wright(instance, *, budget_reparation=50000):
     ):
         raise RuntimeError("Solution Clarke-Wright invalide.")
     distance = fsum(d[i, j] for t in routes for i, j in zip([0] + t, t + [0]))
+    if not np.isfinite(distance):
+        raise RuntimeError("Distance totale invalide.")
     return dict(method="Clarke-Wright", routes=routes, charges=charges,
                 distance=distance, vehicles_used=sum(bool(t) for t in routes),
                 reparation=reparation, execution_time=perf_counter() - debut)
-    if not np.isfinite(distance):
-     raise RuntimeError(
-        "Distance totale invalide."
-    )

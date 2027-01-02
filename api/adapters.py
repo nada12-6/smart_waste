@@ -2,24 +2,44 @@
 from math import fsum, isclose
 from time import perf_counter
 from copy import deepcopy
+import numpy as np
+from model.instance import DEPOT
 
 from algorithmes.clarke_wright import clarke_wright
 from algorithmes.tabou import recherche_tabou
+from algorithmes.rvv import rvv
+
+
+def depuis_tables(df_poubelles, df_camions, depot=DEPOT):
+    """Préparer les données générées en mémoire, sans relire les CSV."""
+    bacs = df_poubelles.loc[df_poubelles["selection"] == 1].reset_index(drop=True)
+    points = np.vstack([depot, bacs[["x", "y"]].to_numpy(dtype=float)])
+    return {
+        "poubelles": bacs,
+        "camions": df_camions,
+        "quantite_reelle": bacs["quantite"].to_numpy(dtype=float),
+        "capacites": df_camions["capacite"].to_numpy(dtype=float),
+        "distances": np.linalg.norm(points[:, None] - points[None, :], axis=2),
+        "depot": depot,
+    }
 
 
 def ameliorer_tabou(instance, initiale):
     # Le tableau de demandes est le seul champ qui change de convention.
     routes, _ = recherche_tabou(
         instance["distances"].tolist(),
-        [0.0, *instance["quantite_reelle"].tolist()],
-        instance["capacites"].tolist(),
+        [0.0, *instance["quantite_reelle"]],
+        list(instance["capacites"]),
         solution_depart=deepcopy(initiale),
     )
     return routes
 
 
 # Ajouter ici les nouvelles méthodes d'amélioration, sans changer les solveurs.
-AMELIORATIONS = {"tabou": ("Clarke-Wright + Tabou", ameliorer_tabou)}
+AMELIORATIONS = {
+    "tabou": ("Clarke-Wright + Tabou", ameliorer_tabou),
+    "rvv": ("Clarke-Wright + RVV", rvv),
+}
 
 
 def valider(instance, routes, methode, secondes):

@@ -8,9 +8,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from data.generated_data import generer_poubelles, table_poubelles
-from model.instance import depuis_tables, DEPOT
+from model.instance import DEPOT
 from utils.faisabilite import verifier_faisabilite
-from api.adapters import comparer, AMELIORATIONS
+from api.adapters import comparer, AMELIORATIONS, depuis_tables
+from api.exact import EXACTES, calcul_exact
 
 app = FastAPI(title="Smart Waste")
 DX = 111.195 * cos(radians(31.63))
@@ -49,7 +50,9 @@ class Scenario(BaseModel):
 @app.get("/api/algorithms")
 def algorithms():
     return [{"id":"cw", "name":"Clarke-Wright"}]+[
-        {"id":k,"name":v[0]} for k,v in AMELIORATIONS.items()]
+        {"id":k,"name":v[0]} for k,v in AMELIORATIONS.items()] + [
+        {"id": k, "name": nom, "maxBins": limite, "seconds": secondes}
+        for k, (nom, _, limite, secondes) in EXACTES.items()]
 
 
 @app.post("/api/instances/generate")
@@ -87,11 +90,21 @@ def calcul(s, methode):
 
 @app.post("/api/solve")
 def solve(s: Scenario):
+    if s.method in EXACTES:
+        return calcul_exact(preparer(s), s.method)
     return calcul(s,s.method)[-1]
 
 
 @app.post("/api/compare")
 def compare(s: Scenario):
+    if s.method in EXACTES:
+        instance = preparer(s)
+        exact = calcul_exact(instance, s.method)
+        try:
+            base = comparer(instance, "cw")[0]
+        except (ValueError, RuntimeError) as error:
+            base = dict(method="cw", status="error", message=str(error))
+        return [base, exact]
     return calcul(s,"tabou" if s.method=="cw" else s.method)
 
 

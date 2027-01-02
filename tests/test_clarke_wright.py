@@ -40,8 +40,10 @@ class TestCW(unittest.TestCase):
         s = clarke_wright(i)
         self.assertTrue(s["reparation"])
         self.assertEqual(s["charges"], [10, 10])
-        with self.assertRaises(RuntimeError):
+        with self.assertRaisesRegex(ValueError, "budget"):
             clarke_wright(i, budget_reparation=0)
+        with self.assertRaisesRegex(RuntimeError, "Limite"):
+            clarke_wright(i, budget_reparation=1)
 
     def test_impossible(self):
         with self.assertRaises(ValueError):

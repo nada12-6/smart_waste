@@ -1,5 +1,5 @@
 from algorithmes.exact.common import LimiteResolutionExacte
-from algorithmes.exact.programmation_dynamique import resoudre_branch_and_bound
+from algorithmes.exact.branch_bound import resoudre_branch_and_bound
 from algorithmes.exact.plne import resoudre_plne
 from model.instance import preparer_instance
 from utils.faisabilite import verifier_faisabilite
@@ -25,6 +25,7 @@ if faisable:
             solution = solveur(instance)
         except LimiteResolutionExacte as error:
             print(f"\n{solveur.__name__} : {error}")
+            continue
         except (ValueError, RuntimeError) as error:
             print(f"\n{solveur.__name__} : échec — {error}")
             continue

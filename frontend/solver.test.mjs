@@ -1,6 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {initial,dist,demand,selected,timeline} from './src/solver.ts'
+import {initial,dist,demand,selected,timeline,methodId} from './src/solver.ts'
+
+test('compatibilité des méthodes enregistrées',()=>{
+ assert.deepEqual([0,1,2,'plne','branch_and_bound','programmation_dynamique'].map(methodId),
+   ['cw','tabou','rvv','plne','branch_and_bound','programmation_dynamique'])
+})
 
 const s={...initial,bins:[{id:15,lat:31.64,lng:-8,fill:70},{id:27,lat:31.68,lng:-8.02,fill:69}]}
 test('seuil inclusif et contenance fixe',()=>{
