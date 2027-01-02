@@ -1,0 +1,82 @@
+import numpy as np
+import pandas as pd
+
+from algorithmes.exact.programmation_dynamique import resoudre_branch_and_bound
+from algorithmes.exact.plne import resoudre_plne
+from algorithmes.exact.common import LimiteResolutionExacte
+
+
+def instance_simple() -> dict:
+    poubelles = pd.DataFrame(
+        {
+            "id": [10, 20],
+            "x": [1.0, 3.0],
+            "y": [0.0, 0.0],
+        }
+    )
+    camions = pd.DataFrame({"id": [1], "capacite": [10.0]})
+    distances = np.array(
+        [
+            [0.0, 1.0, 3.0],
+            [1.0, 0.0, 2.0],
+            [3.0, 2.0, 0.0],
+        ],
+        dtype=float,
+    )
+    return {
+        "poubelles": poubelles,
+        "camions": camions,
+        "quantite_reelle": np.array([4.0, 5.0]),
+        "capacites": np.array([10.0]),
+        "distances": distances,
+        "depot": (0.0, 0.0),
+    }
+
+
+def test_branch_and_bound_trouve_l_optimum():
+    solution = resoudre_branch_and_bound(instance_simple())
+
+    assert solution["optimal"] is True
+    assert solution["status"] == "Optimal"
+    assert solution["distance"] == 6.0
+    assert sorted(solution["routes"][0]) == [10, 20]
+    assert solution["vehicles_used"] == 1
+
+
+def test_plne_trouve_l_optimum():
+    solution = resoudre_plne(instance_simple())
+
+    assert solution["optimal"] is True
+    assert solution["distance"] == 6.0
+    assert sorted(solution["routes"][0]) == [10, 20]
+
+
+def test_demande_supérieure_à_la_flotte_rejetée():
+    instance = instance_simple()
+    instance["quantite_reelle"] = np.array([8.0, 9.0])
+
+    for solveur in (resoudre_branch_and_bound, resoudre_plne):
+        try:
+            solveur(instance)
+        except ValueError as error:
+            assert "demande totale" in str(error).lower()
+        else:
+            raise AssertionError("Une instance infaisable doit être rejetée.")
+
+
+def test_branch_and_bound_respecte_la_limite_de_taille():
+    instance = instance_simple()
+    instance["poubelles"] = pd.DataFrame(
+        {"id": range(1, 22), "x": range(21), "y": range(21)}
+    )
+    instance["quantite_reelle"] = np.ones(21)
+    instance["capacites"] = np.array([21.0])
+    instance["distances"] = np.zeros((22, 22))
+
+    try:
+        resoudre_branch_and_bound(instance)
+    except LimiteResolutionExacte as error:
+        assert "limite de taille" in str(error).lower()
+        assert "21 poubelles" in str(error)
+    else:
+        raise AssertionError("La limite de taille exacte doit être respectée.")

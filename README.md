@@ -62,6 +62,19 @@ Ces méthodes visent à déterminer une solution optimale ou à fournir une preu
 - **Branch and Bound** : méthode exacte basée sur l'exploration et l'élagage de l'espace des solutions.
 - **Programmation linéaire en nombres entiers (PLNE)** : formulation mathématique du CVRP, pouvant être résolue à l'aide de solveurs tels que CBC via PuLP.
 
+Les deux approches sont disponibles dans le module `exact` :
+
+- `resoudre_branch_and_bound(instance)` utilise une exploration exacte par sous-masques avec programmation dynamique pour les tournées.
+- `resoudre_plne(instance)` formule le CVRP avec des variables binaires d'arcs, d'affectation et les contraintes de sous-tours de Miller-Tucker-Zemlin.
+
+Les méthodes retournent la même structure de solution : statut, optimalité, distance totale, tournées et nombre de véhicules utilisés.
+
+Pour empêcher une exécution exacte trop coûteuse :
+
+- `resoudre_branch_and_bound(instance, max_poubelles=20, time_limit=...)` limite par défaut à 20 poubelles et accepte une limite de temps en secondes.
+- `resoudre_plne(instance, time_limit=..., max_poubelles=...)` accepte une limite de temps et une limite optionnelle de taille.
+- Lorsqu’une limite est atteinte, les méthodes lèvent `LimiteResolutionExacte` avec un message explicite indiquant que l’optimalité n’a pas pu être prouvée.
+
 ## 5. Technologies utilisées
 
 - **Python 3** : langage principal de développement.
