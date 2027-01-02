@@ -88,6 +88,71 @@ Le volume d’un bac en litres vaut `contenance × remplissage / 100`. Un bac re
 
 L’application web génère les scénarios en mémoire. Les scripts Python utilisent aussi les exemples [poubelles.csv](data/poubelles.csv) et [camions.csv](data/camions.csv). La commande `python data/generated_data.py` réécrit le premier fichier et n’est pas nécessaire au lancement de l’application.
 
+## Reproduire les expériences du rapport
+
+Le dossier [experiments](experiments/) contient les deux scripts et les résultats d’origine. Les solveurs correspondent à la [révision c8d26ff](https://github.com/nada12-6/smart_waste/tree/c8d26ff). **Reste sur la branche main** pour disposer aussi des scripts. Pour consulter les mesures, ouvre directement les CSV sur GitHub.
+
+| Fichier | Contenu |
+| --- | --- |
+| [experiences.py](experiments/experiences.py) | Chronométrage des méthodes et essais de sensibilité |
+| [statistiques.py](experiments/statistiques.py) | Calcul des statistiques et comparaison de six graines de génération |
+| [mesures.csv](experiments/mesures.csv) | 240 appels avec le statut, la distance en km et le temps en ms |
+| [sensibilite.csv](experiments/sensibilite.csv) | 32 essais sur le seuil, la graine interne de la RVV et la durée taboue |
+| [statistiques.csv](experiments/statistiques.csv) | 24 configurations avec effectifs, distance moyenne, temps médian et écart interquartile |
+| [graines.csv](experiments/graines.csv) | Six instances de 30 bacs comparées à Branch and Bound |
+
+### 1. Préparer un environnement dédié
+
+La campagne du rapport a été réalisée sous Windows 11 avec **Python 3.14.6**. Pour la reproduire, utilise cette version et les dépendances indiquées ci-dessous. Les scripts appellent les solveurs directement, sans démarrer le serveur ni installer Node.js.
+
+Après le clonage, exécute toutes les commandes depuis la racine de smart_waste, là où se trouve demarrer.py. Les scripts écrivent les CSV à côté de leur propre fichier. Les commandes copient donc les scripts dans un dossier de travail pour préserver les résultats publiés.
+
+**Windows avec PowerShell**
+
+```powershell
+python --version
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r api/requirements.txt numpy==2.6.0 pandas==3.1.2 pulp==3.3.2
+New-Item -ItemType Directory -Force .venv/reproduction | Out-Null
+Copy-Item experiments/*.py,experiments/mesures.csv .venv/reproduction/
+```
+
+**macOS ou Linux**
+
+```sh
+python3 --version
+python3 -m venv .venv
+.venv/bin/python -m pip install -r api/requirements.txt numpy==2.6.0 pandas==3.1.2 pulp==3.3.2
+mkdir -p .venv/reproduction
+cp experiments/*.py experiments/mesures.csv .venv/reproduction/
+```
+
+### 2. Vérifier les statistiques ou relancer la campagne
+
+Pour vérifier les statistiques à partir des mesures publiées, exécute uniquement la **deuxième commande**. Elle recalcule aussi les six instances de graines.csv. Pour refaire toute la campagne, exécute les deux commandes dans l’ordre et prévois plusieurs minutes.
+
+**Windows avec PowerShell**
+
+```powershell
+.\.venv\Scripts\python.exe -B .venv/reproduction/experiences.py
+.\.venv\Scripts\python.exe -B .venv/reproduction/statistiques.py
+```
+
+**macOS ou Linux**
+
+```sh
+.venv/bin/python -B .venv/reproduction/experiences.py
+.venv/bin/python -B .venv/reproduction/statistiques.py
+```
+
+### 3. Comparer les résultats
+
+Les nouveaux fichiers se trouvent dans **.venv/reproduction/**. Chaque nouvelle exécution remplace les sorties correspondantes dans ce dossier.
+
+Dans mesures.csv, N désigne le nombre de bacs simulés et n le nombre retenu au seuil de 70 %. Pour chaque couple taille–méthode, la colonne run va de 1 à 10. Les six méthodes sont testées sur 15, 30 et 55 bacs. Les trois méthodes approchées sont aussi testées sur 25 et 40 bacs. Les essais de sensibilité sont comptés séparément.
+
+La campagne publiée comporte 200 solutions validées et 40 appels ayant atteint une limite de taille ou de temps. Une distance vide indique une absence de solution validée. Ces appels sont exclus des médianes et des écarts interquartiles. Les temps et le nombre de résolutions terminées peuvent varier selon la machine.
+
 ## Mise à jour et dépannage
 
 - **Port 8000 déjà occupé** — vérifie si [Smart Waste](http://127.0.0.1:8000) est déjà ouvert. Pour le redémarrer, arrête le serveur précédent avec **Ctrl + C**.
