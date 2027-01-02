@@ -1,173 +1,119 @@
+# Smart Waste ♻️
 
-# SMART WASTE ♻️
+Smart Waste simule la collecte des déchets à Marrakech. L’application compare **six algorithmes** sur les mêmes bacs et les mêmes camions. Elle affiche les tournées sur une carte interactive, avec les distances, les temps de calcul et les charges.
 
-### Optimisation des tournées de collecte des déchets urbains
+## Lancer l’application sur un autre PC
 
-Pour lancer l'interface web et comparer Clarke-Wright et Tabou, suis le [guide de démarrage](WEB.md). Le [guide d'intégration des algorithmes](INTEGRATION_ALGORITHMES.md) détaille l'ajout de la RVV, de Branch and Bound et de la PLNE.
+### 1. Installer les prérequis
 
-## 1. Présentation du projet
+Pour une nouvelle installation, utilise [Git](https://git-scm.com/downloads), [Python 3.12](https://www.python.org/downloads/) et [Node.js 24 avec npm](https://nodejs.org/). Sous Windows, active l’option d’ajout de Python au `PATH` pendant l’installation. Ouvre ensuite un nouveau terminal.
 
-**SMART WASTE** est un projet d'optimisation combinatoire visant à optimiser les tournées de collecte des déchets urbains dans la ville de Marrakech.
+Vérifie les installations avec `git --version`, `python --version`, `node --version` et `npm --version`. Sur macOS ou Linux, utilise `python3`. Si PowerShell bloque `npm`, utilise `npm.cmd`.
 
-L'objectif est de déterminer les itinéraires permettant aux camions de collecte de desservir les poubelles nécessitant une collecte, tout en minimisant la distance totale parcourue et en respectant les capacités des véhicules.
+Une connexion Internet est nécessaire pour récupérer le projet et ses dépendances. Si GitHub demande une authentification, utilise un compte qui a accès au dépôt.
 
-Le problème est modélisé comme un **Capacitated Vehicle Routing Problem (CVRP)**, avec une flotte de véhicules pouvant avoir des capacités différentes.
+### 2. Récupérer la branche principale
 
-## 2. Objectifs
+Dans le dossier où tu souhaites installer le projet, exécute ces commandes.
 
-- Sélectionner les poubelles dont le taux de remplissage dépasse un seuil défini.
-- Affecter les poubelles sélectionnées aux camions disponibles.
-- Respecter la capacité maximale de chaque camion.
-- Visiter chaque poubelle sélectionnée exactement une fois.
-- Minimiser la distance totale parcourue.
-- Comparer les performances des différentes méthodes d'optimisation.
-
-## 3. Modélisation du problème
-
-Chaque poubelle possède :
-
-- Une position géographique ((x_i,y_i)).
-- Une capacité maximale (c_i).
-- Un taux de remplissage (r_i).
-- Une quantité réelle de déchets (q_i).
-
-La quantité de déchets est calculée par :
-
-[
-q_i=c_i * r_i / 100
-]
-
-Une poubelle est sélectionnée si son taux de remplissage atteint ou dépasse le seuil défini.
-
-Chaque camion possède une capacité maximale (Q_k).
-
-La fonction objectif consiste à minimiser la distance totale parcourue par l'ensemble des camions, tout en respectant les contraintes d'affectation, de capacité et de construction des tournées.
-
-## 4. Méthodes d'optimisation
-
-Le projet prévoit l'implémentation et la comparaison de plusieurs approches d'optimisation :
-
-### Méthodes approchées
-
-Ces méthodes permettent de construire rapidement des solutions réalisables et de rechercher de meilleures tournées, notamment pour les instances de grande taille.
-
-- **Clarke-Wright (méthode des économies)** : heuristique constructive permettant de générer une solution initiale par fusion progressive des tournées.
-- **Recherche à voisinage variable (VNS / RVV)** : métaheuristique explorant différents voisinages, notamment 2-opt, Relocate et Swap.
-- **Recherche Tabou (Tabu Search)** : métaheuristique utilisant une mémoire à court terme (liste tabou) pour éviter les cycles et explorer efficacement l'espace des solutions.
-
-### Méthodes exactes
-
-Ces méthodes visent à déterminer une solution optimale ou à fournir une preuve d'optimalité, dans la limite des capacités de calcul.
-
-- **Branch and Bound** : méthode exacte basée sur l'exploration et l'élagage de l'espace des solutions.
-- **Programmation linéaire en nombres entiers (PLNE)** : formulation mathématique du CVRP, pouvant être résolue à l'aide de solveurs tels que CBC via PuLP.
-
-Les deux approches sont disponibles dans le module `exact` :
-
-- `resoudre_branch_and_bound(instance)` utilise une exploration exacte par sous-masques avec programmation dynamique pour les tournées.
-- `resoudre_plne(instance)` formule le CVRP avec des variables binaires d'arcs, d'affectation et les contraintes de sous-tours de Miller-Tucker-Zemlin.
-
-Les méthodes retournent la même structure de solution : statut, optimalité, distance totale, tournées et nombre de véhicules utilisés.
-
-Pour empêcher une exécution exacte trop coûteuse :
-
-- `resoudre_branch_and_bound(instance, max_poubelles=20, time_limit=...)` limite par défaut à 20 poubelles et accepte une limite de temps en secondes.
-- `resoudre_plne(instance, time_limit=..., max_poubelles=...)` accepte une limite de temps et une limite optionnelle de taille.
-- Lorsqu’une limite est atteinte, les méthodes lèvent `LimiteResolutionExacte` avec un message explicite indiquant que l’optimalité n’a pas pu être prouvée.
-
-## 5. Technologies utilisées
-
-- **Python 3** : langage principal de développement.
-- **Pandas** : manipulation et préparation des données.
-- **NumPy** : calculs numériques et matrices de distances.
-- **unittest et Node.js** : tests Python et tests du frontend.
-- **FastAPI** : génération des scénarios et calcul des tournées.
-- **React / TypeScript / Vite** : interface utilisateur.
-- **Leaflet / OpenStreetMap** : visualisation cartographique des tournées.
-- **Stockage local du navigateur** : historique des scénarios enregistrés.
-
-## 6. Données et simulation
-
-Des données simulées sont générées afin de tester les algorithmes sur différentes instances et tailles de problèmes.
-
-Le fichier `poubelles.csv` contient notamment :
-
-- `id` : identifiant de la poubelle.
-- `x`, `y` : coordonnées.
-- `contenance` : capacité maximale.
-- `remplissage` : taux de remplissage.
-- `quantite` : quantité réelle de déchets.
-- `seuil` : seuil de sélection.
-- `selection` : indique si la poubelle doit être collectée.
-
-Le fichier `camions.csv` contient l'identifiant et la capacité de chaque camion.
-
-Les distances sont initialement calculées à partir de la distance euclidienne entre les points. Une évolution vers les distances réelles du réseau routier est envisagée.
-
-## 7. Vérification de faisabilité
-
-Avant de lancer l'optimisation, des conditions nécessaires de faisabilité sont vérifiées.
-
-**Capacité totale de la flotte :**
-**Capacité individuelle :**
-
-Ces vérifications permettent de détecter certaines instances impossibles avant l'optimisation. Elles ne garantissent cependant pas, à elles seules, la faisabilité complète de l'affectation des poubelles aux camions.
-
-## 8. Exécution du projet
-
-Les commandes ci-dessous concernent le programme Python en ligne de commande. Pour l'interface web, consulte le [guide de démarrage](WEB.md).
-
-### Installation des dépendances
-
-```bash
-pip install pandas numpy
+```sh
+git clone --branch main https://github.com/nada12-6/smart_waste.git
+cd smart_waste
 ```
 
-Pour les tests :
+### 3. Démarrer sous Windows
 
-```bash
-python -m pip install -r api/requirements.txt
-python -B -m unittest discover -s tests
+Double-clique sur [lancer.cmd](lancer.cmd) dans le dossier `smart_waste`, ou lance-le depuis PowerShell.
+
+```powershell
+.\lancer.cmd
 ```
 
-### Lancement
+Au premier démarrage, le script crée l’environnement Python `.venv-web`, installe les dépendances de l’API et compile l’interface React. Il exécute ensuite les tests Python, démarre FastAPI et ouvre le navigateur. Les fois suivantes, tu peux réutiliser le même lanceur.
 
-Depuis le répertoire racine du projet :
+**Ouvre [http://127.0.0.1:8000](http://127.0.0.1:8000)** si le navigateur ne s’ouvre pas automatiquement. Garde le terminal ouvert pendant la simulation. Pour arrêter le serveur, appuie sur **Ctrl + C** dans ce terminal.
 
-```bash
-python main.py
+### Alternative pour macOS ou Linux
+
+Depuis le dossier `smart_waste`, exécute les commandes suivantes.
+
+```sh
+python3 -m venv .venv-web
+.venv-web/bin/python -m pip install -r api/requirements.txt
+cd frontend
+npm ci
+npm run build
+cd ..
+.venv-web/bin/python -B -m unittest discover -s tests
+.venv-web/bin/python -B demarrer.py
 ```
 
-Le programme prépare l'instance, vérifie sa faisabilité et exécute les méthodes d'optimisation disponibles.
+Pour les lancements suivants, seule la dernière commande est nécessaire si les sources et les dépendances n’ont pas changé.
 
-## 9. Évaluation et comparaison des méthodes
+## Vérifier l’installation en comparant les six méthodes
 
-Les différentes méthodes seront évaluées selon plusieurs critères :
+1. Ouvre **Scénario** et choisis **15 bacs**. Conserve la graine **42**, le seuil de **70 %**, la capacité de **150 L** par bac et les trois camions de **800, 850 et 900 L**.
+2. Vérifie que **5 bacs sur 15** sont retenus. Sur petit écran, ferme le volet de configuration.
+3. Clique sur **Comparaison**. Les six calculs démarrent ensemble. Sur cet exemple, les six méthodes ont obtenu **18,5955 km** lors des essais. Les temps dépendent du PC.
+4. Clique sur une ligne de résultat pour afficher les tournées, puis sur **Lecture** pour suivre les camions. L’onglet **Flotte** donne les charges et l’ordre des arrêts.
+5. Rouvre **Comparaison** pour relancer les calculs ou **Exporter en JSON**. Pour conserver le scénario dans ce navigateur, utilise **Enregistrer**, puis **Historique**.
 
-- Distance totale parcourue.
-- Temps d'exécution.
-- Nombre de camions utilisés.
-- Respect des contraintes.
-- Qualité de la solution obtenue.
-- Écart par rapport à la solution optimale, lorsqu'elle est connue.
+Pour voir davantage de différences entre les méthodes approchées, passe à **55 bacs**. Avec les réglages initiaux, 16 bacs sont retenus et certains solveurs exacts peuvent atteindre leur limite.
 
-Le gain relatif par rapport à la solution Clarke-Wright est calculé par :
+## Les six algorithmes
 
-[
-Gain (%) = ((D_CW - D_methode) / D_CW) * 100
-]
+| Méthode dans l’interface | Famille | Principe |
+| --- | --- | --- |
+| [Clarke-Wright](algorithmes/clarke_wright.py) | Heuristique constructive | Fusionne les tournées selon les économies de distance et les capacités disponibles. Sert de référence. |
+| [Clarke-Wright + Tabou](algorithmes/tabou.py) | Métaheuristique | Explore des modifications de la solution initiale et mémorise temporairement les déplacements récents pour limiter les cycles. |
+| [Clarke-Wright + RVV](algorithmes/rvv.py) | Métaheuristique | La recherche à voisinage variable alterne perturbations et recherche locale par inversion de segment, déplacement et échange de bacs. |
+| [Branch and Bound](algorithmes/exact/branch_bound.py) | Méthode exacte | Explore les affectations possibles et écarte celles qui ne peuvent pas améliorer la meilleure solution connue. |
+| [Programmation dynamique](algorithmes/exact/programmation_dynamique.py) | Méthode exacte | Mémorise les coûts des sous-problèmes pour répartir les sous-ensembles de bacs entre les camions. |
+| [PLNE](algorithmes/exact/plne.py) | Méthode exacte | La programmation linéaire en nombres entiers modélise les affectations et les trajets avec PuLP, puis utilise le solveur CBC. |
 
-Pour les instances résolues par une méthode exacte, l'écart à l'optimum pourra également être utilisé afin d'évaluer la qualité des solutions approchées.
+### Lire les graphiques
 
-## 10. Évolutions envisagées
+- **Distance** — somme des distances parcourues par tous les camions, retours au dépôt compris. Les distances sont calculées à vol d’oiseau, même sur le fond OpenStreetMap.
+- **Temps** — durée de calcul de chaque méthode en millisecondes. Tabou et RVV incluent l’initialisation par Clarke-Wright. Les calculs simultanés peuvent influencer les mesures.
+- **Gain** — réduction de la distance par rapport à Clarke-Wright. Si la distance de référence est positive, le gain vaut `100 × (distance de référence − distance obtenue) / distance de référence`.
+- **Optimum prouvé** — un solveur exact a confirmé qu’aucune solution réalisable n’est plus courte. Sans cette preuve, la meilleure distance affichée reste la meilleure trouvée parmi les résultats disponibles.
 
-- Implémentation et comparaison des différentes méthodes approchées et exactes.
-- Évaluation sur des instances de tailles différentes.
-- Visualisation des tournées sur une carte interactive.
-- Intégration des distances issues du réseau routier réel.
-- Développement d'une interface permettant de simuler et de comparer les scénarios de collecte.
+L’interface accorde **5 secondes par méthode exacte**. Branch and Bound accepte jusqu’à **12 bacs retenus**, la programmation dynamique et la PLNE jusqu’à **16**. Ces [limites web](api/exact.py) portent sur les bacs qui atteignent le seuil. Si une limite est atteinte, la comparaison conserve les autres résultats. Augmente le seuil ou réduis le nombre de bacs pour réessayer.
 
----
+## Modèle et données
 
-**SMART WASTE — Optimiser la collecte, réduire les distances, améliorer la gestion des déchets.**
+Le projet traite un problème de tournées de véhicules à capacité limitée (**CVRP**) avec des camions de capacités différentes. Chaque camion utilisé part du dépôt et y revient. Chaque bac sélectionné doit être visité exactement une fois, sans dépasser la capacité du camion.
 
+Le volume d’un bac en litres vaut `contenance × remplissage / 100`. Un bac rempli exactement au seuil est retenu. Avant le calcul, le programme vérifie que la flotte peut transporter le volume total et que chaque bac tient dans au moins un camion. L’affectation complète doit ensuite être validée.
+
+L’application web génère les scénarios en mémoire. Les scripts Python utilisent aussi les exemples [poubelles.csv](data/poubelles.csv) et [camions.csv](data/camions.csv). La commande `python data/generated_data.py` réécrit le premier fichier et n’est pas nécessaire au lancement de l’application.
+
+## Mise à jour et dépannage
+
+- **Port 8000 déjà occupé** — vérifie si [Smart Waste](http://127.0.0.1:8000) est déjà ouvert. Pour le redémarrer, arrête le serveur précédent avec **Ctrl + C**.
+- **Page 404 ou ancienne interface** — arrête le serveur, exécute `npm ci` puis `npm run build` dans `frontend`, reviens à la racine et relance le serveur. Vérifie la présence de `frontend/dist/index.html`.
+- **PLNE indisponible** — vérifie que tu utilises l’environnement `.venv-web`. Le fichier [api/requirements.txt](api/requirements.txt) installe PuLP 3. Si CBC reste introuvable, installe le solveur CBC pour ton système et rends la commande `cbc` accessible dans le `PATH`.
+
+Pour actualiser une installation Windows existante après une modification des dépendances ou de l’interface, arrête le serveur puis exécute ces commandes à la racine du dépôt.
+
+```powershell
+git pull --ff-only origin main
+.\.venv-web\Scripts\python.exe -m pip install -r api/requirements.txt
+cd frontend
+npm.cmd ci
+npm.cmd run build
+cd ..
+.\lancer.cmd
+```
+
+## Tests et démonstrations Python
+
+Après l’installation, les commandes suivantes lancent la suite Python complète, les tests de l’interface et les démonstrations sur les données d’exemple. Sous macOS ou Linux, remplace `.\.venv-web\Scripts\python.exe` par `.venv-web/bin/python` et `npm.cmd` par `npm`.
+
+```powershell
+.\.venv-web\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv-web\Scripts\python.exe -B -m pytest -q
+npm.cmd --prefix frontend test
+.\.venv-web\Scripts\python.exe -B main.py
+.\.venv-web\Scripts\python.exe -B demo_rvv.py
+```
